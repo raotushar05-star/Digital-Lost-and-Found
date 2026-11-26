@@ -10,6 +10,7 @@ import com.lostandfound.repository.FoundItemRepository;
 import com.lostandfound.repository.LostItemRepository;
 import com.lostandfound.repository.MatchRepository;
 import com.lostandfound.security.UserPrincipal;
+import com.lostandfound.security.StationAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -63,6 +64,9 @@ public class MatchingService {
                 || "SYSTEM_ADMIN".equals(principal.getRole());
         if (!isOwner && !isPolice) {
             throw new ForbiddenException("You do not have permission to view matches for this item");
+        }
+        if (isPolice && !isOwner && lostItem.getAssignedStation() != null) {
+            StationAccess.assertOwnStation(principal, lostItem.getAssignedStation());
         }
         return matchRepository.findByLostItem_LostItemIdOrderByMatchScoreDesc(lostItemId).stream()
                 .filter(m -> isPolice || m.getFoundItem().getCustodyStatus() == CustodyStatus.IN_CUSTODY)

@@ -95,10 +95,6 @@ public class ClaimService {
         claim = claimRepository.save(claim);
 
         caseService.findAndTransition(foundItem, CaseStatus.CLAIM_SUBMITTED, claimant, "Ownership claim submitted");
-        if (lostItem.getStatus() == LostItemStatus.WITHDRAWN || lostItem.getStatus() == LostItemStatus.RESOLVED
-                || lostItem.getStatus() == LostItemStatus.RETURNED) {
-            throw new BadRequestException("That lost-item report is already closed and cannot be linked to a claim");
-        }
         if (lostItem != null) {
             lostItem.setStatus(LostItemStatus.CLAIM_SUBMITTED);
             lostItemRepository.save(lostItem);
@@ -142,6 +138,9 @@ public class ClaimService {
     @Transactional(readOnly = true)
     public List<ClaimSummaryDto> getClaimsForFoundItem(UUID foundItemId, UserPrincipal principal) {
         assertPolice(principal);
+        FoundItem foundItem = foundItemRepository.findById(foundItemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Found item not found: " + foundItemId));
+        StationAccess.assertOwnStation(principal, foundItem.getStation());
         return claimRepository.findByFoundItem_FoundItemIdOrderByCreatedAtDesc(foundItemId).stream()
                 .map(claimMapper::toSummaryDto)
                 .collect(Collectors.toList());
@@ -153,12 +152,14 @@ public class ClaimService {
     }
 
     public void assertCanView(Claim claim, UserPrincipal principal) {
-        boolean isClaimant = claim.getClaimant().getUserId().equals(principal.getUserId());
+        if (claim.getClaimant().getUserId().equals(principal.getUserId()))
+            return;
         boolean isPolice = "POLICE_OFFICER".equals(principal.getRole()) || "POLICE_ADMIN".equals(principal.getRole())
                 || "SYSTEM_ADMIN".equals(principal.getRole());
-        if (!isClaimant && !isPolice) {
+        if (!isPolice) {
             throw new ForbiddenException("You do not have permission to view this claim");
         }
+        StationAccess.assertOwnStation(principal, claim.getFoundItem().getStation());
     }
 
     private void assertPolice(UserPrincipal principal) {

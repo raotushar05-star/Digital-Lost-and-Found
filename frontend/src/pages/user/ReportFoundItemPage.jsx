@@ -10,6 +10,7 @@ import { duplicateService } from "../../services/duplicateService";
 import DuplicateWarning from "../../components/items/DuplicateWarning.jsx";
 import { itemError } from "../../utils/validators";
 import usePinLocation, { cleanLocation } from "../../hooks/usePinLocation";
+import { Link } from "react-router-dom";
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -50,8 +51,6 @@ export default function ReportFoundItemPage() {
     if (!photoFile) { setError("Please select a photo of the item."); return; }
     const problem = itemError({ ...form, city: location.city });
     if (problem) { setError(problem); return; }
-    if (!location.latitude || !location.longitude) { setError("Please pick the approximate location on the map."); return; }
-    if (!location.city) { setError("Please enter the city for this location."); return; }
     setSubmitting(true);
     try {
       if (!skipCheck) {

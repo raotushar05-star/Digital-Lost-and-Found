@@ -130,15 +130,17 @@ export default function ReportLostItemPage() {
         </div>
 
         <div className="mb-3">
-          <label className="form-label">City</label>
-          <input
-            className="form-control mb-2"
-            required
-            placeholder="e.g. Bengaluru"
-            value={location.city || ""}
-            onChange={(e) => setLocation({ ...location, city: e.target.value })}
-          />
-          <LocationPicker value={location} onChange={setLocation} />
+          <label className="form-label">Click the map to mark the place</label>
+          <LocationPicker value={location} onChange={handlePin} />
+          <div className="mt-2" style={{ fontSize: "0.82rem" }}>
+            {geo.status === "loading" && <span className="text-muted-soft">Looking up the area…</span>}
+            {location.city && geo.status !== "loading" && (
+              <span>
+                <strong>Area:</strong>{" "}
+                {[location.locality, location.city, location.state, location.postalCode].filter(Boolean).join(", ")}
+              </span>
+            )}
+          </div>
         </div>
         {duplicates && (
           <DuplicateWarning hits={duplicates} busy={submitting}

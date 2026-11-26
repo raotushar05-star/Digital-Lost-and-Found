@@ -13,6 +13,7 @@ import com.lostandfound.mapper.FoundItemMapper;
 import com.lostandfound.repository.*;
 import com.lostandfound.security.UserPrincipal;
 import com.lostandfound.util.FileStorageService;
+import com.lostandfound.security.StationAccess;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -129,6 +130,7 @@ public class FoundItemService {
     @Transactional
     public VerificationResponse verify(UUID foundItemId, User officer, VerifyFoundItemRequest request) {
         FoundItem foundItem = getEntityById(foundItemId);
+        StationAccess.assertOwnStation(officer, foundItem.getStation());
         if (foundItem.getVerificationStatus() != FoundItemVerificationStatus.PENDING) {
             throw new BadRequestException(
                     "This found item has already been reviewed (" + foundItem.getVerificationStatus() + ")");
@@ -183,6 +185,7 @@ public class FoundItemService {
     public FoundItemAdminDto getAdminDetail(UUID foundItemId, UserPrincipal principal) {
         assertPolice(principal);
         FoundItem item = getEntityById(foundItemId);
+        StationAccess.assertOwnStation(principal, item.getStation());
         Case linkedCase = caseRepository.findByFoundItem_FoundItemId(foundItemId).orElse(null);
         return foundItemMapper.toAdminDto(item, linkedCase);
     }
@@ -200,9 +203,7 @@ public class FoundItemService {
     @Transactional(readOnly = true)
     public List<FoundItemAdminDto> getStationInventory(UUID stationId, UserPrincipal principal) {
         assertPolice(principal);
-        if ("POLICE_OFFICER".equals(principal.getRole()) && !stationId.equals(principal.getStationId())) {
-            throw new ForbiddenException("Officers may only view their own station's inventory");
-        }
+        StationAccess.assertOwnStation(principal, stationId);
         return foundItemRepository.findByStation_StationIdOrderByCreatedAtDesc(stationId).stream()
                 .map(item -> foundItemMapper.toAdminDto(item,
                         caseRepository.findByFoundItem_FoundItemId(item.getFoundItemId()).orElse(null)))
@@ -212,6 +213,7 @@ public class FoundItemService {
     @Transactional
     public PhotoUploadResponse uploadPhoto(UUID foundItemId, MultipartFile file, String visibility, User officer) {
         FoundItem item = getEntityById(foundItemId);
+        StationAccess.assertOwnStation(officer, item.getStation());
         PhotoVisibility photoVisibility;
         try {
             photoVisibility = visibility != null ? PhotoVisibility.valueOf(visibility) : PhotoVisibility.PUBLIC;

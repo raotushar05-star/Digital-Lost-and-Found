@@ -11,4 +11,5 @@ public interface ClaimDisputeRepository extends JpaRepository<ClaimDispute, UUID
     List<ClaimDispute> findByFoundItem_FoundItemIdOrderByCreatedAtDesc(UUID foundItemId);
     List<ClaimDispute> findByStatusOrderByCreatedAtDesc(DisputeStatus status);
     long countByStatus(DisputeStatus status);
+    long countByFoundItem_Station_StationIdAndStatus(UUID stationId, DisputeStatus status);
 }
